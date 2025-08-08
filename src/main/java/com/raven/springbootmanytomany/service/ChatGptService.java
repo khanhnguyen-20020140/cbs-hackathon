@@ -2,16 +2,16 @@ package com.raven.springbootmanytomany.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.raven.springbootmanytomany.dto.Investment;
-import com.raven.springbootmanytomany.dto.Suggestion;
+import com.raven.springbootmanytomany.dto.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -48,16 +48,119 @@ public class ChatGptService {
 //        return extractAndParse(jsonResponse);
     }
 
-    public List<Suggestion> askSuggestion(String text) {
-        text += "Hãy trả về JSON array, \n" +
+    public List<Feature> askSuggestion(String text) {
+
+        return Arrays.asList(
+                Feature.builder()
+                        .id("1")
+                        .title("Advanced React Patterns")
+                        .type("course")
+                        .provider("Frontend Masters")
+                        .difficulty("Advanced")
+                        .duration("6 giờ")
+                        .rating(4.8)
+                        .reason("Dựa trên task \"Xây dựng hệ thống xác thực\", bạn sẽ cần hiểu sâu về React patterns")
+                        .skills(Arrays.asList("React","\"React\""))
+                        .url("#")
+                        .thumbnail("https://images.pexels.com/photos/11035380/pexels-photo-11035380.jpeg?w=200")
+                        .build(),
+                Feature.builder()
+                        .id("1")
+                        .title("Advanced React Patterns")
+                        .type("course")
+                        .provider("Frontend Masters")
+                        .difficulty("Advanced")
+                        .duration("6 giờ")
+                        .rating(4.8)
+                        .reason("Dựa trên task \"Xây dựng hệ thống xác thực\", bạn sẽ cần hiểu sâu về React patterns")
+                        .skills(Arrays.asList("React","\"React\""))
+
+                        .url("#")
+                        .thumbnail("https://images.pexels.com/photos/11035380/pexels-photo-11035380.jpeg?w=200")
+                        .build(),
+                Feature.builder()
+                        .id("1")
+                        .title("Advanced React Patterns")
+                        .type("course")
+                        .provider("Frontend Masters")
+                        .difficulty("Advanced")
+                        .duration("6 giờ")
+                        .rating(4.8)
+                        .reason("Dựa trên task \"Xây dựng hệ thống xác thực\", bạn sẽ cần hiểu sâu về React patterns")
+                        .skills(Arrays.asList("React","\"React\""))
+                        .url("#")
+                        .thumbnail("https://images.pexels.com/photos/11035380/pexels-photo-11035380.jpeg?w=200")
+                        .build()
+        );
+
+    }
+
+
+    public List<Suggestion> askCourseSuggestion(String text) {
+        System.out.println("begin asking");
+        text += "Để phục vụ cho task " + text +  " tôi cần những kiến thức gì";
+        text += "Hãy trả về JSON array thật nhanh chỉ cần 3 kết quả, \n" +
                 "    mỗi phần tử gồm:\n" +
-                "    - name: string là tên kiến thức tôi cần tìm hiểu\n" +
-                "    - attribute: string là đặc điểm của kiến thức đó với dự án\n" +
-                "    Không giải thích gì thêm, chỉ trả về JSON thuần.";
+                "    - id:string là số bất kỳ không trùng lặp\n" +
+                "    - title: string là tên kiến thức tôi cần tìm hiểu\n" +
+                "    - type: string Mặc định là course\n" +
+                "    - provider: string Mặc định là provider\n" +
+                "    - difficulty: string là mức độ từ beginner tới advance\n" +
+                "    - duration: string Thời gian trung bình để tìm hiểu\n" +
+                "    - rating: string random điểm từ 4 tới 5\n" +
+                "    - reason: Giới thiệu qua\n" +
+                "    - skills: kiến thức học hỏi  \n" +
+                "    - url: string Link tham khảo \n" +
+                "    - thumbnail: là link url ảnh \n" +
+                "    Không giải thích gì thêm, chỉ trả về JSON thuần. ví dụ " + "{\n" +
+                "            \"id\": \"1\",\n" +
+                "                \"title\": \"Advanced React Patterns\",\n" +
+                "                \"type\": \"course\",\n" +
+                "                \"provider\": \"Frontend Masters\",\n" +
+                "                \"difficulty\": \"Advanced\",\n" +
+                "                \"duration\": \"6 giờ\",\n" +
+                "                \"rating\": 4.8,\n" +
+                "                \"reason\": \"Dựa trên task \\\"Xây dựng hệ thống xác thực\\\", bạn sẽ cần hiểu sâu về React patterns\",\n" +
+                "                \"skills\": \"React\",\n" +
+                "                \"url\": \"#\",\n" +
+                "                \"thumbnail\": \"https://images.pexels.com/photos/11035380/pexels-photo-11035380.jpeg?w=200\"\n" +
+                "        }";
+
+        System.out.println("Question :" +  text);
+
         text = askChatGpt(text);
+
+        System.out.println(text);
 
         return extractAndParse(text);
     }
+
+    public List<UiTask> askUiTaskSuggestion(TaskRequest request) {
+        System.out.println("begin asking askUiTaskSuggestion");
+        String question = "";
+
+        question += "Sắp xếp lại cho tôi theo mức độ ưu tiên công việc dựa vào data tôi truyền vào" + request;
+        question += "Hãy trả về JSON array \n" +
+                "    Không giải thích gì thêm, chỉ trả về JSON thuần có cấu trúc như sau  "
+                + "{\n" +
+                "          id: " +
+                "          type: " +
+                "          title:" +
+                "          description" +
+                "          impact: " +
+                "          reasoning: " +
+                "          action:" +
+                "        }";
+
+        System.out.println(question);
+
+        question = askChatGpt(question);
+
+        System.out.println(question);
+
+        return extractAndParseUiTask(question);
+    }
+
 
     public static List<Suggestion> extractAndParse(String rawText) {
         try {
@@ -73,6 +176,25 @@ public class ChatGptService {
 
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(json, new TypeReference<List<Suggestion>>() {});
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi cắt và parse JSON", e);
+        }
+    }
+
+    public static List<UiTask> extractAndParseUiTask(String rawText) {
+        try {
+            // Tìm vị trí bắt đầu và kết thúc của JSON array
+            int start = rawText.indexOf("[");
+            int end = rawText.lastIndexOf("]") + 1;
+
+            if (start == -1 || end == -1) {
+                throw new RuntimeException("Không tìm thấy JSON array trong chuỗi");
+            }
+
+            String json = rawText.substring(start, end);
+
+            ObjectMapper mapper = new ObjectMapper();
+            return mapper.readValue(json, new TypeReference<List<UiTask>>() {});
         } catch (Exception e) {
             throw new RuntimeException("Lỗi khi cắt và parse JSON", e);
         }
@@ -110,24 +232,4 @@ public class ChatGptService {
         return "No response from ChatGPT";
     }
 
-    public static List<Investment> parseInvestments(String text) {
-        List<Investment> investments = new ArrayList<>();
-
-        // Regex để bắt các khối ### <số>. <tên>
-        Pattern blockPattern = Pattern.compile(
-                "###\\s*\\d+\\.\\s*(.*?)\\n- \\*\\*Đặc điểm của khoản đầu tư\\*\\*: (.*?)\\n- \\*\\*Lợi nhuận kỳ vọng\\*\\*: (.*?)(?=\\n###|$)",
-                Pattern.DOTALL
-        );
-        Matcher matcher = blockPattern.matcher(text);
-
-        while (matcher.find()) {
-            String name = matcher.group(1).trim();
-            String attribute = matcher.group(2).trim();
-            String rate = matcher.group(3).trim();
-
-            investments.add(new Investment(name, attribute, rate));
-        }
-
-        return investments;
-    }
 }
